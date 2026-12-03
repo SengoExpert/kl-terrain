@@ -1,6 +1,6 @@
-// KL Groupe Terrain : mode hors ligne. Version 20261127-014000
-const APP='kl-terrain-20261127-014000',FONTS='kl-terrain-polices';
-const FILES=["./", "index.html", "manifest.webmanifest", "lib/jspdf.umd.min.js", "lib/jspdf.plugin.autotable.min.js", "lib/jszip.min.js", "icons/icon-192.png", "icons/icon-512.png", "icons/icon-maskable-512.png", "icons/apple-touch-icon.png"];
+// KL Groupe Terrain : mode hors ligne. Version 20261203-160000
+const APP='kl-terrain-20261203-160000',FONTS='kl-terrain-polices';
+const FILES=["./", "index.html", "manifest.webmanifest", "lib/jspdf.umd.min.js", "lib/jspdf.plugin.autotable.min.js", "lib/jszip.min.js", "lib/caveat-bold.js", "icons/icon-192.png", "icons/icon-512.png", "icons/icon-maskable-512.png", "icons/apple-touch-icon.png"];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(APP).then(c=>c.addAll(FILES)))});
 self.addEventListener('message',e=>{if(e.data==='skip')self.skipWaiting()});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==APP&&k!==FONTS).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});

@@ -212,6 +212,7 @@ select{appearance:auto}
     <canvas class="sig" id="f_sig" aria-label="Zone de signature"></canvas>
     <button class="btn ghost" id="f_sgclr">Effacer la signature</button>
   </div>
+  <label class="inc"><input type="checkbox" id="f_tk" checked> Ticket des résultats en page de garde</label>
   <button class="btn" id="f_pdf">Rapport complet (audit de performance)</button>
   <button class="btn ghost" id="f_syn">Synthèse décisionnelle (1 page, pour la direction)</button>
   <button class="btn ghost" id="f_imp">Annexe environnementale (fiche d'impact, pour le service RSE)</button>
@@ -277,6 +278,7 @@ select{appearance:auto}
     <canvas class="sig" id="h_sig" aria-label="Zone de signature"></canvas>
     <button class="btn ghost" id="h_sgclr">Effacer la signature</button>
   </div>
+  <label class="inc"><input type="checkbox" id="h_tk" checked> Ticket des résultats en page de garde</label>
   <button class="btn" id="h_pdf">Rapport complet (audit de performance)</button>
   <button class="btn ghost" id="h_syn">Synthèse décisionnelle (1 page, pour la direction)</button>
   <button class="btn ghost" id="h_imp">Annexe environnementale (fiche d'impact, pour le service RSE)</button>
@@ -348,6 +350,8 @@ select{appearance:auto}
     <input type="file" id="l_file" accept="image/*" multiple class="file"><p class="note">Pas de limite : chaque bouton s'utilise autant de fois que vous voulez, et vous pouvez choisir plusieurs photos d'un coup dans la galerie. Elles sont gardées sur ce téléphone et ajoutées à la fiche PDF, avec leur légende et votre remarque.</p><p class="note" id="l_phm"></p></div>
   <div class="card"><h2>Observations</h2><textarea id="l_notes" class="obs" placeholder="Contexte du test : produit emballé chaud, condensation, tenue…"></textarea></div>
   <button class="btn" id="l_pdf">Fiche coût au mètre (PDF)</button>
+  <button class="btn ghost" id="l_ipdf">Fiche d'impact environnemental (PDF)</button>
+  <p class="note" id="l_inote" style="text-align:center"></p>
   <button class="btn ghost" id="l_zip">Exporter le dossier Au mètre (.zip)</button>
   <label class="btn ghost" for="l_imp" style="text-align:center">Importer un dossier Au mètre (.zip)</label>
   <input type="file" id="l_imp" accept=".zip,application/zip" class="file">
@@ -451,6 +455,7 @@ select{appearance:auto}
   <div class="card"><h2>Mail d'envoi des résultats</h2><div class="grid two">
     <span class="note" style="grid-column:1/-1;margin:0">Cochez les onglets à intégrer : le mail et les pièces jointes s'adaptent.</span>
     <label class="inc" style="grid-column:1/-1"><input type="checkbox" id="ml_lin"> Au mètre : fiche coût réel d'utilisation du film</label>
+    <div id="ml_lind" style="grid-column:1/-1;padding-left:32px"><label class="inc"><input type="checkbox" id="ml_limp" checked> Fiche d'impact environnemental (si deux films comparés avec un gain)</label></div>
     <label class="inc" style="grid-column:1/-1"><input type="checkbox" id="ml_aud" checked> Audit (onglet Film ou Housse)</label>
     <div id="ml_audd" style="grid-column:1/-1;padding-left:32px">
       <label class="inc"><input type="checkbox" id="ml_syn" checked> Synthèse en une page</label>
@@ -533,6 +538,7 @@ select{appearance:auto}
 
 <script src="lib/jspdf.umd.min.js"></script>
 <script src="lib/jspdf.plugin.autotable.min.js"></script>
+<script src="lib/caveat-bold.js"></script>
 <script src="lib/jszip.min.js"></script>
 <script>
 const $=id=>document.getElementById(id);
@@ -662,6 +668,7 @@ const LTYPES={man:{lab:'Film étirable manuel',h:'film manuel',pl:' manuels',alt
   aut:{lab:'',h:'film',pl:'',alt:'Solution proposée',intro:'Le bon indicateur n\'est pas le prix de la matière mais ce que coûte réellement chaque palette filmée.'}};
 const ltyp=()=>{const v=$('l_typ')?$('l_typ').value:'';return Object.assign({v},LTYPES[v]||LTYPES.aut)};
 function renderLin(){
+  {const ok=linImpactOk(),b=$('l_ipdf'),n=$('l_inote');if(b){b.style.display=ok?'':'none';n.textContent=ok?'':'La fiche d\'impact environnemental apparaît quand deux films sont comparés, avec les palettes par jour, et que le film 2 réduit la matière ou le carbone.'}}
   {const T=ltyp(),h=$('l_h2');if(h)h.textContent='Coût réel d\'utilisation, '+T.h;const n2=$('l_n2');if(n2)n2.placeholder=T.alt}
   const L=lcalc(),f=(v,d=0,u='')=>isFinite(v)?fmt(v,d)+u:'–';
   const col=o=>tile(f(o.cPal,3,' €'),'par palette, '+esc(o.name)+(o.app?' (par application)':''),true)+(o.app?'':tile(f(o.cm,3,' €'),'le mètre linéaire, laize '+f(o.lz,0,' mm'))+tile(f(o.mPal,1,' m'),'consommés par palette'+(o.mMes?' (mesurés)':' (estimés par pesée)'))+
@@ -882,9 +889,9 @@ function AT(doc,o){if(o&&typeof o.startY==='number')o=Object.assign({},o,{startY
 }
 function footAll(doc){
   const W=210,M=16,N=doc.getNumberOfPages();if(LAY&&LAY.doc===doc)LAY.anchor=true;
-  for(let i=1;i<=N;i++){doc.setPage(i);
-    doc.setDrawColor(...NUIT);doc.setLineWidth(.4);doc.line(M,282,W-M,282);
-    doc.setFont('helvetica','normal');doc.setFontSize(8.5);doc.setTextColor(...GREY);
+  for(let i=1;i<=N;i++){doc.setPage(i);const tk=doc.__tk&&i===1;
+    doc.setDrawColor(...(tk?[91,113,148]:NUIT));doc.setLineWidth(.4);doc.line(M,282,W-M,282);
+    doc.setFont('helvetica','normal');doc.setFontSize(8.5);doc.setTextColor(...(tk?[211,221,235]:GREY));
     doc.text('Alexandre SALVADOR  |  +33 (0)6 63 15 84 35  |  Alexandre.salvador@klgroupe.com',M,287);
     doc.text(i+' / '+N,W-M,287,{align:'right'});}
 }
@@ -935,6 +942,57 @@ function photoGrid(doc,y,list,newPage){
 }
 
 function needData(p){const r=calc(p);if(!(r[1].d>0&&r[2].d>0&&r.an>0))throw new Error('renseignez d\'abord les poids déposés (actuel et KL Groupe) et les palettes par jour')}
+/* page de garde « ticket » : l'essentiel des résultats, façon ticket de caisse, sur fond bleu nuit */
+function drawTicket(doc,p,r,A,B,cli,dt,synth){
+  const W=210,M=16,H=p==='h',mat=H?'Housse':'Film',LIME=[141,198,63],MONO='courier',up=s=>t(s).toUpperCase();
+  doc.setFillColor(61,83,115);doc.rect(0,0,W,297,'F');
+  doc.setFillColor(255,255,255);doc.roundedRect(M,10,36,15,2,2,'F');doc.addImage(LOGO,'PNG',M+2,11.1,32,12.8);
+  doc.setFont('helvetica','bold');doc.setFontSize(11);doc.setTextColor(255,255,255);doc.text('AUDIT OPTIM\'PACK',W-M,19.5,{align:'right'});
+  doc.setFontSize(26);const tl=doc.splitTextToSize(t('Le seul ticket que vous aurez envie de garder.'),160);doc.text(tl,M,44,{lineHeightFactor:1.05});
+  /* contenu du ticket */
+  const L=[],pos=v=>isFinite(v)&&v>0;
+  L.push({k:'c',v:'AUDIT OPTIM\'PACK',b:1,z:12.5},{k:'c',v:up(cli),b:1,z:10.5});
+  if(dt)L.push({k:'c',v:'Audit du '+dt,z:9.5});
+  L.push({k:'c',v:'Alexandre SALVADOR, KL Groupe',z:9.5},{k:'s'});
+  L.push({k:'l',v:'AUJOURD\'HUI'},{k:'r',a:mat+' par palette',b:fmt(A.d)+' g'},{k:'r',a:'Palettes par an',b:fmt(r.an)});
+  L.push({k:'l',v:'CE QU\'ON VOUS PROPOSE'},{k:'r',a:mat+' par palette',b:fmt(B.d)+' g',g:1,id:'prop'});
+  if(B.e>0)L.push({k:'r',a:'Solution',b:'KL Groupe '+fmt(B.e)+' microns'});
+  if(B.tq)L.push({k:'r',a:'Tenue de la palette',b:B.tq.toLowerCase()});
+  L.push({k:'s'},{k:'l',v:'VOS GAINS, CHAQUE ANNÉE'});
+  if(pos(r.pKg))L.push({k:'r',a:mat+' en moins',b:'-'+fmt(r.pKg)+' %',g:1,big:1});
+  if(pos(r.gBob))L.push({k:'r',a:(H?'Rouleaux':'Bobines')+' en moins',b:fmt(r.gBob),g:1,big:1});
+  if(pos(r.gKg))L.push({k:'r',a:'Plastique évité',b:fmt(r.gKg)+' kg',g:1,big:1});
+  if(pos(r.gBud))L.push({k:'r',a:'Économie',b:fmt(r.gBud)+' €',g:1,big:1,id:'eco'});
+  L.push({k:'s'},{k:'tot'},{k:'s'},{k:'c',v:'Merci de nous avoir reçus.',z:9.5},{k:'c',v:'À garder, à comparer, à montrer.',z:9.5});
+  const HT={c:5.8,s:5.2,l:7,r:6.8,tot:11},tx=M+2,tw=124,pad=8,top=44+tl.length*10+6;
+  const hgt=pad*2+L.reduce((a,o)=>a+HT[o.k]+(o.big?.6:0),0);
+  doc.setFillColor(255,255,255);doc.rect(tx,top,tw,hgt,'F');
+  for(let x=tx;x<tx+tw-.01;x+=4)doc.triangle(x,top+hgt-.1,x+4,top+hgt-.1,x+2,top+hgt+2.6,'F');
+  let y=top+pad+3;const ys={};
+  const dash=(yy)=>{doc.setDrawColor(154,167,184);doc.setLineWidth(.4);doc.setLineDashPattern([1.2,1],0);doc.line(tx+pad,yy,tx+tw-pad,yy);doc.setLineDashPattern([],0)};
+  L.forEach(o=>{
+    if(o.k==='c'){doc.setFont(MONO,o.b?'bold':'normal');doc.setFontSize(o.z);doc.setTextColor(...NUIT);doc.text(t(o.v),tx+tw/2,y,{align:'center'});y+=HT.c}
+    else if(o.k==='s'){dash(y-1.2);y+=HT.s}
+    else if(o.k==='l'){doc.setFont(MONO,'bold');doc.setFontSize(9.5);doc.setTextColor(...GREY);doc.text(t(o.v),tx+pad,y+1);y+=HT.l}
+    else if(o.k==='r'){const z=o.big?11.5:10.5;doc.setFont(MONO,'normal');doc.setFontSize(z);doc.setTextColor(...NUIT);doc.text(t(o.a),tx+pad,y);
+      doc.setFont(/€/.test(o.b)?'helvetica':MONO,o.g?'bold':'normal');doc.setTextColor(...(o.g?GREEN:NUIT));const v=doc.splitTextToSize(t(o.b),56)[0];doc.text(v,tx+tw-pad,y,{align:'right'});
+      if(o.id)ys[o.id]=y;y+=HT.r+(o.big?.6:0)}
+    else if(o.k==='tot'){doc.setFont(MONO,'bold');doc.setFontSize(12.5);doc.setTextColor(...NUIT);doc.text('COÛT DE L\'AUDIT',tx+pad,y+2.5);doc.setFont('helvetica','bold');doc.setFontSize(19);doc.text('0,00 €',tx+tw-pad,y+3.2,{align:'right'});ys.tot=y+2;y+=HT.tot}
+  });
+  /* notes à la main, en vert, à droite du ticket */
+  const ax=tx+tw+5,hand=()=>{if(window.CAVEAT_B64){if(!doc.getFontList().Caveat){doc.addFileToVFS('Caveat-Bold.ttf',window.CAVEAT_B64);doc.addFont('Caveat-Bold.ttf','Caveat','bold')}doc.setFont('Caveat','bold');return true}doc.setFont('helvetica','bolditalic');return false};
+  const note=(txt,yy,rot)=>{doc.setDrawColor(...LIME);doc.setLineWidth(.7);doc.setLineCap('round');
+    doc.lines([[-4,-3.5,-9,1.5,-12,2]],ax+12,yy-3,[1,1],'S');doc.line(ax,yy-1,ax+2.8,yy-3);doc.line(ax,yy-1,ax+2.6,yy+1.2);
+    const hw=hand();doc.setFontSize(hw?18:11.5);doc.setTextColor(...LIME);
+    const ls=doc.splitTextToSize(t(txt),W-9-ax-14);ls.forEach((ln,i)=>doc.text(ln,ax+14,yy+i*(hw?6.4:4.6),{angle:rot}));return yy+ls.length*(hw?6.4:4.6)};
+  let ne=0;
+  if(ys.prop)ne=note('moins de '+mat.toLowerCase()+', la palette tient pareil',ys.prop,4);
+  if(ys.eco)ne=note('ce qui reste chez vous, chaque année',Math.max(ys.eco,ne+3),-3);
+  if(ys.tot)note('oui, vraiment zéro',Math.max(ys.tot,ne+4),3);
+  doc.setFont('helvetica','normal');doc.setFontSize(10.5);doc.setTextColor(...SUBC);
+  const pl=doc.splitTextToSize(t('L\'essentiel tient sur ce ticket, de quoi le montrer en réunion sans rien expliquer. Le détail des mesures et des essais est dans '+(synth?'la page qui suit.':'les pages qui suivent.')),W-2*M);
+  doc.text(pl,M,Math.min(top+hgt+14,268));
+}
 function buildPdf(p,synth){needData(p);return adaptive(()=>buildPdfCore(p,synth))}
 function buildPdfCore(p,synth){
   const H=p==='h',r=calc(p),A=r[1],B=r[2];
@@ -949,6 +1007,7 @@ function buildPdfCore(p,synth){
   const row=(lab,a,b,u,d=0,g)=>[t(lab),t(fmt(a,d)+(u?' '+u:'')),t(fmt(b,d)+(u?' '+u:'')),g==null?'':t(g)];
   const sg=(v,d=0,u='')=>(v>0?'+':'')+fmt(v,d)+(u?' '+u:'');
 
+  if($(p+'_tk')&&$(p+'_tk').checked){drawTicket(doc,p,r,A,B,cli,dt,synth);doc.addPage();doc.__tk=1}
   /* page 1 : synthèse en quatre piliers */
   coverHead(doc,cli,'AUDIT OPTIM\'PACK  |  KL GROUPE');
   let y;{doc.setTextColor(...NUIT);doc.setFont('helvetica','bold');doc.setFontSize(18);doc.text(t('AUDIT DE PERFORMANCE DU CONDITIONNEMENT'),M,60);
@@ -1409,6 +1468,72 @@ function buildLinCore(L){
   const safe=cli.normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^A-Za-z0-9]+/g,'_').replace(/^_|_$/g,'')||'Client';
   return {doc,name:'KL_Groupe_Cout_utilisation_'+safe+(dv?'_'+dv:'')+'.pdf'};
 }
+/* ---- fiche d'impact environnemental de l'onglet Au mètre : seulement avec deux films comparés et un gain réel ---- */
+function linImpactOk(L){L=L||lcalc();const A=L.A,B=L.B;return !!(L.two&&L.an>0&&A.ok&&B.ok&&A.kgAn>0&&B.kgAn>0&&isFinite(A.co2An)&&isFinite(B.co2An)&&A.co2An-B.co2An>0)}
+function buildLinImpactPdf(){const L=lcalc();
+  if(!linImpactOk(L))throw new Error('la fiche d\'impact demande deux films comparés, les palettes par jour et un gain matière ou carbone réel pour le film 2');
+  return adaptive(()=>buildLinImpactCore(L))}
+function buildLinImpactCore(L){
+  const A=L.A,B=L.B,an=L.an,doc=layDoc(),W=210,M=16;
+  const cli=$('l_cli').value.trim()||$('f_cli').value.trim()||'Client',dv=$('l_date').value,dt=dv?new Date(dv+'T12:00').toLocaleDateString('fr-FR'):'',today=new Date().toLocaleDateString('fr-FR');
+  const Fv=num('fv'),Fi=num('fi'),Fc=num('fc'),rec=Math.min(1,Math.max(0,num('fdv')/100)),tarif=num('rep'),tarifC=num('repc');
+  const mA=A.mandAn>0?A.mandAn:0,mB=B.mandAn>0?B.mandAn:0,repA=A.kgAn/1000*tarif+mA/1000*tarifC,repB=B.kgAn/1000*tarif+mB/1000*tarifC;
+  const gKg=A.kgAn-B.kgAn,gCO2=A.co2An-B.co2An,gM=mA-mB,gRep=repA-repB,pKg=(B.kgPal-A.kgPal)/A.kgPal*100,pCO2=gCO2/A.co2An*100,gBob=A.bobAn-B.bobAn;
+  const T=ltyp(),f=(v,d=0,u='')=>isFinite(v)?fmt(v,d)+u:'-',sg=(v,d=0,u='')=>isFinite(v)?(v>0?'+':'')+fmt(v,d)+u:'-';
+  const header=()=>pageHead(doc,cli,'Fiche d\'impact environnemental, '+T.h);
+  const tbl={theme:'grid',margin:{left:M,right:M},styles:{font:'helvetica',fontSize:9.3,textColor:DARK,lineColor:[217,226,218],cellPadding:2,halign:'right'},
+    headStyles:{fillColor:GREEN,textColor:255,fontStyle:'bold',halign:'center'},columnStyles:{0:{halign:'left',cellWidth:70}},alternateRowStyles:{fillColor:[246,250,246]}};
+  coverHead(doc,cli,'AUDIT OPTIM\'PACK  |  KL GROUPE');
+  let y;
+  const need=h=>{if(y+h>272){doc.addPage();header();y=40}};
+  const title=txt=>{y+=sp(doc);doc.setFont('helvetica','bold');doc.setFontSize(12.5);doc.setTextColor(...NUIT);doc.text(t(txt),M,y);y+=6};
+  const para=(titre,txt,size=10)=>{doc.setFont('helvetica','normal');doc.setFontSize(size);const l=doc.splitTextToSize(t(txt),W-2*M);need(10+l.length*size*.47);
+    if(titre)title(titre);doc.setFont('helvetica','normal');doc.setFontSize(size);doc.setTextColor(...DARK);doc.text(l,M,y);y+=l.length*size*.47+6};
+  const note=txt=>{doc.setFont('helvetica','italic');doc.setFontSize(8.8);doc.setTextColor(...GREY);const l=doc.splitTextToSize(t(txt),W-2*M);need(l.length*4+2);doc.text(l,M,y);y+=l.length*4+5};
+  doc.setTextColor(...NUIT);doc.setFont('helvetica','bold');doc.setFontSize(18);doc.text(t('FICHE D\'IMPACT ENVIRONNEMENTAL'),M,60);
+  doc.setFont('helvetica','normal');doc.setFontSize(11);doc.setTextColor(...DARK);doc.text(doc.splitTextToSize(t((T.lab?T.lab+', ':'')+'bénéfices estimés du changement de film.'),W-2*M)[0],M,67);
+  doc.setFillColor(...GREEN);doc.rect(M,70.5,18,1.2,'F');y=80;
+  y=infoRow(doc,y,[['Comparaison','Film 1 / Film 2'],['Date de l\'essai',dt||'-'],['Établie le',today],['Volume',fmt(an)+' palettes / an']]);
+  y=KPI(doc,y,[[f(gCO2/1000,2)+' t','de CO2e évitées par an, film'+(gM>0?' et mandrins':'')+' ('+f(pCO2,1)+' %)'],[gKg>0?f(gKg,0)+' kg':'-','de plastique économisé par an'],[gRep>0?f(gRep,0)+' €':'-','économie potentielle sur l\'éco-contribution REP, estimation indicative']],30,20)+5;
+  {const k2=[];if(gM>0)k2.push([f(gM,0)+' kg','de mandrins carton en moins chaque année']);if(isFinite(pKg)&&pKg<0)k2.push([f(pKg,1)+' %','de plastique par palette, '+A.name+' / '+B.name]);if(gBob>=1)k2.push([f(gBob,0),'bobines en moins par an, autant de manutentions évitées']);
+    if(k2.length)y=KPI(doc,y,k2,24,16)+5}
+  para('Objet','Cette fiche présente l\'estimation des bénéfices environnementaux annuels liés au remplacement du '+A.name+' par le '+B.name+', sur la base des données de l\'essai. Elle détaille les données utilisées, les méthodes de calcul et les sources de référence. '+
+    'Elle complète la fiche de coût réel d\'utilisation du film et peut être transmise à vos services RSE ou environnement.');
+  need(48);title('Résultats annuels');
+  AT(doc,Object.assign({startY:y,head:[['Indicateur',A.name,B.name,'Écart']].map(r=>r.map(t)),body:[
+    ['Plastique consommé',t(f(A.kgAn,0,' kg')),t(f(B.kgAn,0,' kg')),t(sg(-gKg,0,' kg')+(isFinite(pKg)?' ('+sg(pKg,1)+' %)':''))]]
+    .concat(mA>0||mB>0?[['Mandrins carton à évacuer',t(f(mA,0,' kg')),t(f(mB,0,' kg')),t(sg(-gM,0,' kg'))]]:[])
+    .concat([[t('Empreinte carbone estimée du périmètre étudié'),t(f(A.co2An/1000,2)+' t CO2e'),t(f(B.co2An/1000,2)+' t CO2e'),t(sg(-gCO2/1000,2)+' t ('+sg(-pCO2,1)+' %)')],
+      [t('Éco-contribution REP, estimation indicative'),t(f(repA,0,' €')),t(f(repB,0,' €')),t(sg(-gRep,0,' €'))]])},tbl));
+  y=doc.lastAutoTable.finalY+8;
+  need(44);title('Données d\'entrée');
+  const src=o=>o.d>0?'Pesée terrain':(o.mMes?'Mètres mesurés x poids linéaire':'Estimation par pesée');
+  AT(doc,Object.assign({startY:y,head:[['Donnée',A.name,B.name,'Nature de la donnée']].map(r=>r.map(t)),body:[
+    ['Film déposé par palette',t(f(A.kgPal,0,' g')),t(f(B.kgPal,0,' g')),t(src(A)===src(B)?src(A):src(A)+' / '+src(B))],
+    ['Volume annuel',t(fmt(an)+' palettes'),t(fmt(an)+' palettes'),'Donnée client']]
+    .concat(A.mg>0||B.mg>0?[['Poids du mandrin',t(f(A.mg,0,' g')),t(f(B.mg,0,' g')),'Pesée ou fiche technique']]:[])
+    .concat([[t('Hypothèse de recyclage du film après usage'),t(fmt(rec*100)+' %'),t(fmt(rec*100)+' %'),'Hypothèse de calcul']])},tbl,{columnStyles:{0:{halign:'left',cellWidth:60},3:{halign:'left'}}}));
+  y=doc.lastAutoTable.finalY+5;
+  note('Le taux de recyclage après usage de '+fmt(rec*100)+' % est une hypothèse identique appliquée aux deux films, et non une mesure de ce qui se passe réellement sur votre site. Les deux films sont considérés en matière vierge.');
+  need(20);title('Méthode de calcul');
+  const block=(n,ti,lines)=>{y+=sp(doc);doc.setFont('helvetica','normal');doc.setFontSize(9.6);
+    const ls=lines.map(x=>doc.splitTextToSize(t(x),W-2*M-16));const h=10+ls.reduce((a,l)=>a+l.length*4.4,0)+1;need(h+4);
+    doc.setFillColor(...SOFT);doc.roundedRect(M,y,W-2*M,h,2,2,'F');doc.setFillColor(...GREEN);doc.circle(M+6,y+6,3.2,'F');
+    doc.setFont('helvetica','bold');doc.setFontSize(9.5);doc.setTextColor(255,255,255);doc.text(String(n),M+6,y+7.2,{align:'center'});
+    doc.setFontSize(10.5);doc.setTextColor(...NUIT);doc.text(t(ti),M+12,y+7.3);
+    let yy=y+13;doc.setFont('helvetica','normal');doc.setFontSize(9.6);doc.setTextColor(...DARK);ls.forEach(l=>{doc.text(l,M+12,yy,{lineHeightFactor:1.3});yy+=l.length*4.4});y+=h+4};
+  block(1,'Consommation annuelle de plastique',['Film déposé par palette x palettes par an.','Exemple : '+f(A.kgPal,0)+' g x '+fmt(an)+' palettes = '+f(A.kgAn,0)+' kg par an pour le '+A.name+', et '+f(B.kgPal,0)+' g x '+fmt(an)+' = '+f(B.kgAn,0)+' kg pour le '+B.name+'.']);
+  block(2,'Estimation des émissions de CO2e',['Fabrication du PE vierge ('+fmt(Fv,2)+' kg CO2e/kg) et incinération de la fraction non recyclée ('+fmt(Fi,2)+' kg CO2e/kg), avec l\'hypothèse de fin de vie ci-dessus.'+(mA>0||mB>0?' Mandrins : poids de carton consommé x '+fmt(Fc,2)+' kg CO2e/kg.':'')]);
+  block(3,'Estimation de l\'éco-contribution REP',['Poids de matière x barème applicable : '+fmt(tarif)+' €/t pour le plastique'+(mA>0||mB>0?' et '+fmt(tarifC)+' €/t pour le carton des mandrins':'')+'.','Calcul indicatif : l\'économie réellement supportée dépend du statut de l\'entreprise au regard de la REP emballages professionnels (prévue au 1er janvier 2027).']);
+  para('Projection sur 5 ans','À volumes et hypothèses constants : '+f(gCO2*5/1000,1)+' t de CO2e évitées'+(gKg>0?', '+f(gKg*5/1000,1)+' t de plastique économisé':'')+(gM>0?' et '+f(gM*5/1000,2)+' t de mandrins carton en moins':'')+', hors évolution des facteurs d\'émission.',9.8);
+  para('Sources et limites','Facteurs d\'émission : Agence européenne pour l\'environnement, ETC/WMGE, « Greenhouse gas emissions and natural capital implications of plastics », 2021. Carton des mandrins : Pro Carton, « The carbon footprint of carton packaging », 2025. Éco-contribution : barèmes 2027 des éco-organismes de la REP emballages professionnels (Citeo Pro, Léko Pro, Twiice). '+
+    'Inclus : fabrication de la matière plastique, fin de vie par incinération de la part non recyclée, fabrication du carton des mandrins. Exclus : extrusion et perforation du film, transport, fin de vie des mandrins, emballage des bobines. '+
+    'Estimation comparative des deux films étudiés, établie par KL Groupe à partir des données de l\'essai : ni attestation certifiée, ni analyse de cycle de vie conforme aux normes ISO 14040 et 14044.',8.6);
+  need(14);doc.setFont('helvetica','normal');doc.setFontSize(10);doc.setTextColor(...DARK);doc.text(t('Établie par Alexandre SALVADOR, KL Groupe, le '+today+'.'),M,y);
+  footAll(doc);
+  const safe=cli.normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^A-Za-z0-9]+/g,'_').replace(/^_|_$/g,'')||'Client';
+  return {doc,name:'KL_Groupe_Impact_Au_metre_'+safe+(dv?'_'+dv:'')+'.pdf'};
+}
 function buildImpactPdf(p){needData(p);return adaptive(()=>buildImpactCore(p))}
 function buildImpactCore(p){
   const H=p==='h',r=calc(p),A=r[1],B=r[2],obj=H?'housse':'film',P=proj(p,r);
@@ -1509,20 +1634,23 @@ $('m_pdf').addEventListener('click',()=>savePdf(buildMachinePdf,$('m_msg')));
 ['f','h'].forEach(p=>$(p+'_imp').addEventListener('click',()=>savePdf(()=>buildImpactPdf(p),$(p+'_msg'))));
 ['f','h'].forEach(p=>$(p+'_syn').addEventListener('click',()=>savePdf(()=>buildPdf(p,true),$(p+'_msg'))));
 $('l_pdf').addEventListener('click',()=>savePdf(buildLinPdf,$('l_msg')));
+$('l_ipdf').addEventListener('click',()=>savePdf(buildLinImpactPdf,$('l_msg')));
 
 /* ---- mail d'envoi des résultats (voix d'Alex : court, direct, sans tiret de ponctuation) ---- */
 function mailWish(){const d=new Date(),h=d.getHours(),j=d.getDay();if(j===5&&h>=12)return 'Bon week-end';return h<12?'Belle journée':h<16?'Bel après-midi':h<19?'Belle fin de journée':'Belle soirée'}
-const mlSel=()=>{const c=id=>$(id).checked,aud=c('ml_aud')&&(c('ml_syn')||c('ml_rap')||c('ml_imp'));return {lin:c('ml_lin'),aud,syn:aud&&c('ml_syn'),rap:aud&&c('ml_rap'),imp:aud&&c('ml_imp'),mac:c('ml_mac')}};
+const mlSel=()=>{const c=id=>$(id).checked,aud=c('ml_aud')&&(c('ml_syn')||c('ml_rap')||c('ml_imp'));return {lin:c('ml_lin'),limp:c('ml_lin')&&c('ml_limp')&&linImpactOk(),aud,syn:aud&&c('ml_syn'),rap:aud&&c('ml_rap'),imp:aud&&c('ml_imp'),mac:c('ml_mac')}};
 function mailDocs(S,p){S=S||mlSel();p=p||$('ml_src').value;const tu=$('ml_reg').value==='tu',D=[];
   if(S.syn)D.push(['la synthèse de l\'audit, en une page',()=>buildPdf(p,true)]);
   if(S.rap)D.push(['le rapport complet de l\'audit',()=>buildPdf(p)]);
   if(S.imp)D.push(['la fiche d\'impact environnemental, que '+(tu?'tu peux':'vous pouvez')+' transmettre '+(tu?'à ton':'à votre')+' service RSE',()=>buildImpactPdf(p)]);
   if(S.lin)D.push(['la fiche de coût réel d\'utilisation du film',()=>buildLinPdf()]);
+  if(S.limp&&!S.imp)D.push(['la fiche d\'impact environnemental, que '+(tu?'tu peux':'vous pouvez')+' transmettre '+(tu?'à ton':'à votre')+' service RSE',()=>buildLinImpactPdf()]);
+  else if(S.limp)D.push(['la fiche d\'impact environnemental du changement de film',()=>buildLinImpactPdf()]);
   if(S.mac)D.push(['la proposition d\'investissement '+($('m_nom').value.trim()?'pour la '+$('m_nom').value.trim().toLowerCase():'machine'),()=>buildMachinePdf()]);
   return D}
 function mailDraft(){
   const S=mlSel(),p=$('ml_src').value,tu=$('ml_reg').value==='tu',num=$('ml_num').value==='1';
-  $('ml_audd').style.display=$('ml_aud').checked?'':'none';
+  $('ml_audd').style.display=$('ml_aud').checked?'':'none';$('ml_lind').style.display=$('ml_lin').checked?'':'none';
   if(!S.lin&&!S.aud&&!S.mac)throw new Error('cochez au moins un onglet à intégrer');
   const V=(a,b)=>tu?b:a;/* V(vous, tu) */
   const intAud=$(p+'_int').value.trim(),intLin=$('l_int').value.trim()||$('f_int').value.trim();
@@ -1565,7 +1693,7 @@ function mailDraft(){
   return {sub,body:body.replace(/[–—]/g,','),docs};
 }
 function mailFill(){try{const d=mailDraft();$('ml_msg').textContent='';$('ml_sub').value=d.sub;$('ml_body').value=d.body;$('ml_pj').textContent='Pièces jointes : '+d.docs.length+' PDF ('+d.docs.map(x=>x[0].split(',')[0]).join(' ; ')+').';fitObs($('ml_body'));save()}catch(e){$('ml_pj').textContent='';$('ml_msg').textContent='Le mail n\'a pas pu être rédigé : '+(e.message||e)}}
-['ml_lin','ml_aud','ml_syn','ml_rap','ml_imp','ml_mac','ml_src','ml_reg','ml_civ','ml_num','ml_int'].forEach(id=>$(id).addEventListener('change',mailFill));
+['ml_lin','ml_limp','ml_aud','ml_syn','ml_rap','ml_imp','ml_mac','ml_src','ml_reg','ml_civ','ml_num','ml_int'].forEach(id=>$(id).addEventListener('change',mailFill));
 $('ml_gen').addEventListener('click',mailFill);
 $('tab-mail').addEventListener('click',()=>{if(!$('ml_body').value.trim())mailFill()});
 $('ml_copy').addEventListener('click',async()=>{const t='Objet : '+$('ml_sub').value+'\n\n'+$('ml_body').value;try{await navigator.clipboard.writeText(t);$('ml_msg').textContent='Texte copié.'}catch(e){$('ml_msg').textContent='Copie impossible ici : sélectionnez le texte à la main.'}});
@@ -1617,6 +1745,7 @@ $('l_zip').addEventListener('click',async()=>{
       photos,observations:$('l_notes').value.trim()};
     zip.file('dossier.json',JSON.stringify(dossier,null,2));
     try{const out=buildLinPdf();zip.file(out.name||'fiche-cout-au-metre.pdf',out.doc.output('arraybuffer'))}catch(e){}
+    if(linImpactOk())try{const out=buildLinImpactPdf();zip.file(out.name,out.doc.output('arraybuffer'))}catch(e){}
     const blob=await zip.generateAsync({type:'blob'});
     await downloads.save({filename:'KL_Groupe_Au_metre_'+slugL(cli).replace(/-/g,'_')+'_'+dv+'.zip',data:blob});
     msg.textContent='Dossier exporté ('+n+' photo'+(n>1?'s':'')+').';
@@ -2018,7 +2147,7 @@ function setHist(list,where){HIST=list;$('s_where').textContent=where;renderHist
   <span>Une nouvelle version est prête.</span><button id="updBtn" style="border:0;border-radius:8px;background:#2e8b3d;color:#fff;font:700 15px Inter,system-ui,sans-serif;padding:8px 12px">Mettre à jour</button>
 </div>
 <script>
-window.APP_VERSION='20261127-014000';
+window.APP_VERSION='20261203-160000';
 (function(){
   const banner=()=>{const b=document.getElementById('upd');b.hidden=false;document.getElementById('updBtn').onclick=()=>location.reload()};
   let regRef=null;
