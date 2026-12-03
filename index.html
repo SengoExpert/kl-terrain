@@ -812,11 +812,15 @@ const t=s=>String(s).replace(/µ/g,'microns').replace(/CO₂/g,'CO2').replace(/[
 
 /* ---- éléments communs aux fiches ---- */
 function fitSize(doc,txt,maxW,size,min){let z=size;doc.setFontSize(z);while(z>min&&doc.getTextWidth(txt)>maxW){z-=1;doc.setFontSize(z)}return z}
+/* style des bandeaux d'en-tête : fond, nom du client, sous-titre, filet bas */
+const HDRS={nuit:{bg:NUIT,nm:[255,255,255],sub:SUBC,line:null},ticket:{bg:[61,83,115],nm:[255,255,255],sub:[211,221,235],line:null},
+  pale:{bg:[228,234,242],nm:NUIT,sub:[91,113,148],line:[61,83,115]},blanc:{bg:[255,255,255],nm:NUIT,sub:GREY,line:[61,83,115]}};
+let HDR=HDRS.ticket;
 function coverHead(doc,cli,eyebrow){
-  const W=210,M=16;doc.setFillColor(...NUIT);doc.rect(0,0,W,46,'F');
+  const W=210,M=16;doc.setFillColor(...HDR.bg);doc.rect(0,0,W,46,'F');if(HDR.line){doc.setFillColor(...HDR.line);doc.rect(0,44.8,W,1.2,'F')}
   doc.setFillColor(255,255,255);doc.roundedRect(M,8,44,18,2,2,'F');doc.addImage(LOGO,'PNG',M+2.5,9.2,39,15.6);
-  doc.setTextColor(...SUBC);doc.setFont('helvetica','normal');doc.setFontSize(9);doc.text(t(eyebrow),W-M,18,{align:'right'});
-  const name=t(cli).toUpperCase();doc.setTextColor(255,255,255);doc.setFont('helvetica','bold');fitSize(doc,name,W-2*M,28,15);doc.text(name,M,39);
+  doc.setTextColor(...HDR.sub);doc.setFont('helvetica','normal');doc.setFontSize(9);doc.text(t(eyebrow),W-M,18,{align:'right'});
+  const name=t(cli).toUpperCase();doc.setTextColor(...HDR.nm);doc.setFont('helvetica','bold');fitSize(doc,name,W-2*M,28,15);doc.text(name,M,39);
 }
 function coverTitle(doc,title,y){
   const W=210,M=16;doc.setTextColor(...NUIT);doc.setFont('helvetica','bold');doc.setFontSize(18);
@@ -829,9 +833,9 @@ function infoRow(doc,y,items){
   y+=11;doc.setDrawColor(...LINEC);doc.setLineWidth(.3);doc.line(M,y,W-M,y);return y+9;
 }
 function pageHead(doc,cli,title){
-  const W=210,M=16;doc.setFillColor(...NUIT);doc.rect(0,0,W,26,'F');doc.setFillColor(255,255,255);doc.roundedRect(M,5,36,16,2,2,'F');doc.addImage(LOGO,'PNG',M+2,6.2,32,12.8);
-  const name=t(cli).toUpperCase();doc.setTextColor(255,255,255);doc.setFont('helvetica','bold');fitSize(doc,name,W-2*M-46,14,9);doc.text(name,W-M,12.5,{align:'right'});
-  doc.setTextColor(...SUBC);doc.setFont('helvetica','normal');doc.setFontSize(8.5);doc.text(doc.splitTextToSize(t(title),W-2*M-46)[0],W-M,18.5,{align:'right'});
+  const W=210,M=16;doc.setFillColor(...HDR.bg);doc.rect(0,0,W,26,'F');if(HDR.line){doc.setFillColor(...HDR.line);doc.rect(0,24.8,W,1.2,'F')}doc.setFillColor(255,255,255);doc.roundedRect(M,5,36,16,2,2,'F');doc.addImage(LOGO,'PNG',M+2,6.2,32,12.8);
+  const name=t(cli).toUpperCase();doc.setTextColor(...HDR.nm);doc.setFont('helvetica','bold');fitSize(doc,name,W-2*M-46,14,9);doc.text(name,W-M,12.5,{align:'right'});
+  doc.setTextColor(...HDR.sub);doc.setFont('helvetica','normal');doc.setFontSize(8.5);doc.text(doc.splitTextToSize(t(title),W-2*M-46)[0],W-M,18.5,{align:'right'});
 }
 function H1(doc,txt,y=42){doc.setTextColor(...NUIT);doc.setFont('helvetica','bold');doc.setFontSize(18);doc.text(t(txt),16,y);doc.setFillColor(...GREEN);doc.rect(16,y+3,18,1.2,'F');return y+13}
 /* ---- mise en page adaptative : 1er passage pour mesurer le vide en bas de chaque page, 2e passage qui répartit ce vide entre les blocs ---- */
@@ -842,7 +846,7 @@ function sp(doc){if(!LAY||LAY.doc!==doc)return 0;const p=pgOf(doc);LAY.gaps[p]=(
 function el(doc,max){if(!LAY||LAY.doc!==doc)return 0;const p=pgOf(doc);LAY.el[p]=(LAY.el[p]||0)+max;LAY.seq.push(p);return (LAY.elf[p]||0)*max}
 function layDoc(){const {jsPDF}=window.jspdf,doc=new jsPDF({unit:'mm',format:'a4'});if(!LAY)return doc;LAY.doc=doc;
   const rec=(top,bot)=>{const p=pgOf(doc);if(LAY.anchor)LAY.anc[p]=Math.min(LAY.anc[p]==null?999:LAY.anc[p],top);else LAY.bot[p]=Math.max(LAY.bot[p]||0,bot)};
-  const wrap=(n,f)=>{const o=doc[n];if(typeof o!=='function')return;doc[n]=function(...a){try{const b=f(a);if(b)rec(b[0],b[1])}catch(e){}return o.apply(doc,a)}};
+  const wrap=(n,f)=>{const o=doc[n];if(typeof o!=='function')return;doc[n]=function(...a){try{if(!doc.__bg){const b=f(a);if(b)rec(b[0],b[1])}}catch(e){}return o.apply(doc,a)}};
   wrap('text',a=>{const tx=a[0],y=a[2];if(typeof y!=='number')return null;const n=Array.isArray(tx)?tx.length:String(tx).split('\n').length,fs=doc.getFontSize()*0.3528,lh=(a[3]&&a[3].lineHeightFactor)||1.15;return [y-fs,y+(n-1)*fs*lh+0.8]});
   wrap('rect',a=>[a[1],a[1]+a[3]]);wrap('roundedRect',a=>[a[1],a[1]+a[3]]);
   wrap('addImage',a=>typeof a[3]==='number'?[a[3],a[3]+a[5]]:null);
@@ -874,7 +878,7 @@ function KPI(doc,y,items,hh=32,fs=21){y+=sp(doc);
     doc.setTextColor(...DARK);doc.setFont('helvetica','normal');doc.setFontSize(9.3);doc.text(doc.splitTextToSize(t(l),w-8),x+w/2,y+hh*.72,{align:'center'})});
   return y+hh;
 }
-function AT(doc,o){if(o&&typeof o.startY==='number')o=Object.assign({},o,{startY:o.startY+sp(doc)});
+function AT(doc,o){if(doc.__pale&&o)o=Object.assign({},o,{styles:Object.assign({fillColor:[255,255,255]},o.styles||{})});if(o&&typeof o.startY==='number')o=Object.assign({},o,{startY:o.startY+sp(doc)});
   const hd=o.head&&o.head[0],cmp=!!(hd&&hd.some(h=>String(h)==='Écart'));
   const st=Object.assign({font:'helvetica',fontSize:9.8,textColor:DARK,cellPadding:{top:2.5,bottom:2.5,left:2.5,right:2.5}},o.styles||{},{lineColor:LINEC,lineWidth:{bottom:.3}});
   const hs=Object.assign({},o.headStyles||{},{fillColor:NUIT,textColor:255,fontStyle:'bold',lineWidth:0});
@@ -943,6 +947,10 @@ function photoGrid(doc,y,list,newPage){
 
 function needData(p){const r=calc(p);if(!(r[1].d>0&&r[2].d>0&&r.an>0))throw new Error('renseignez d\'abord les poids déposés (actuel et KL Groupe) et les palettes par jour')}
 /* page de garde « ticket » : l'essentiel des résultats, façon ticket de caisse, sur fond bleu nuit */
+/* fond bleu nuit très pâle (même teinte que la page ticket, estompée) sur toutes les pages suivantes */
+const PALE=[236,239,244];
+function paleBg(doc){if(doc.__pale)return;doc.__pale=1;const o=doc.addPage;
+  doc.addPage=function(...a){const r=o.apply(doc,a);const fc=doc.getFillColor();doc.__bg=1;try{doc.setFillColor(...PALE);doc.rect(0,0,210,297,'F')}finally{doc.__bg=0;doc.setFillColor(fc)}return r}}
 function drawTicket(doc,p,r,A,B,cli,dt,synth){
   const W=210,M=16,H=p==='h',mat=H?'Housse':'Film',LIME=[141,198,63],MONO='courier',up=s=>t(s).toUpperCase();
   doc.setFillColor(61,83,115);doc.rect(0,0,W,297,'F');
@@ -2147,7 +2155,7 @@ function setHist(list,where){HIST=list;$('s_where').textContent=where;renderHist
   <span>Une nouvelle version est prête.</span><button id="updBtn" style="border:0;border-radius:8px;background:#2e8b3d;color:#fff;font:700 15px Inter,system-ui,sans-serif;padding:8px 12px">Mettre à jour</button>
 </div>
 <script>
-window.APP_VERSION='20261203-160000';
+window.APP_VERSION='20261203-163000';
 (function(){
   const banner=()=>{const b=document.getElementById('upd');b.hidden=false;document.getElementById('updBtn').onclick=()=>location.reload()};
   let regRef=null;
